@@ -597,6 +597,15 @@ fn getLinesChanged(
         }
         switch (try item.repo.getLinesChanged(arena, client, self.user)) {
             .ok => {},
+            // GitHub returns 204 No Content for repos with no commits (e.g.,
+            // empty repositories), so there are no lines changed to count
+            .no_content => {
+                std.log.info(
+                    "No contribution data for {s} (empty repository?)",
+                    .{item.repo.name},
+                );
+                item.repo.lines_changed = 0;
+            },
             // If we're hitting rate limits on this API, just clone the repo
             // locally to compute lines changed
             // https://docs.github.com/en/rest/using-the-rest-api/troubleshooting-the-rest-api?apiVersion=2026-03-10#rate-limit-errors
